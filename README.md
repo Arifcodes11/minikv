@@ -50,10 +50,12 @@ MiniKV has its own visual identity, distinct from a generic dark theme:
 deep ink space (`#05070d`) with one signature amber (`#ffb224`, the WAL
 write head), blueprint segment grids, starfields of tiny key-blocks, and
 rectangular log-segment shapes. On the landing page, vertical scroll
-travels horizontally along the log: a pinned GSAP ScrollTrigger journey
-(Lenis-smoothed) scrubs five panels — SET → append → fsync → `kill -9` →
-replay — while star layers parallax behind them and an LSN counter ticks
-from 8,996 to 9,001. The dashboard and architecture pages share the same
+flies the camera forward through the log, front view: a pinned GSAP
+ScrollTrigger journey (Lenis-smoothed) brings five stages — SET → append
+→ fsync → `kill -9` → replay — out of the distance toward the viewer,
+each growing to full size, holding, then flying past the camera as the
+next emerges, while segment gates and star layers streak radially
+outward and an LSN counter ticks from 8,996 to 9,001. The dashboard and architecture pages share the same
 amber-on-ink system (amber = the crash-safe point).
 
 ## How it works

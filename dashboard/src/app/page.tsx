@@ -2,8 +2,9 @@ import Link from "next/link";
 import { DemoTerminal } from "@/components/demo-terminal";
 import { Hero } from "@/components/landing/hero";
 import { LogJourney } from "@/components/landing/log-journey";
+import { ScrollProgress } from "@/components/landing/scroll-progress";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
-import { Starfield } from "@/components/landing/starfield";
+import { DepthLayers, Starfield } from "@/components/landing/starfield";
 
 const FEATURES = [
   {
@@ -39,7 +40,26 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen">
       <SmoothScroll />
+      <ScrollProgress />
+      <div aria-hidden="true" className="film-grain" />
       <Hero />
+
+      {/* Traverse beat: a short empty stretch of space after the hero pass,
+          hash-ring horizon sinking away, before the log journey begins. */}
+      <section
+        aria-hidden="true"
+        className="relative flex h-[52vh] items-center justify-center overflow-hidden"
+      >
+        <DepthLayers seed={2024} />
+        <div className="relative flex flex-col items-center gap-4">
+          <span className="block h-16 w-px bg-gradient-to-b from-transparent via-amber/50 to-transparent" />
+          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-faint">
+            traverse · wal-000042.log
+          </p>
+          <span className="block h-16 w-px bg-gradient-to-b from-transparent via-amber/50 to-transparent" />
+        </div>
+      </section>
+
       <LogJourney />
 
       {/* Demo terminal */}
