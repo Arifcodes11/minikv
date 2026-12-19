@@ -19,7 +19,7 @@ export function StatCard({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-3xl border border-line bg-card p-5 transition-opacity duration-500 sm:p-6 ${
+      className={`relative min-w-0 border border-line bg-card p-5 before:absolute before:left-0 before:top-0 before:h-[3px] before:w-10 before:bg-amber transition-opacity duration-500 sm:p-6 ${
         dimmed ? "opacity-40" : "opacity-100"
       }`}
     >
@@ -33,10 +33,10 @@ function WalLine({ entry, highlighted }: { entry: WalEntry; highlighted: boolean
   return (
     <p
       className={`truncate font-mono text-[12px] leading-7 ${
-        highlighted ? "text-ink" : "text-faint"
+        highlighted ? "text-amber-soft" : "text-faint"
       }`}
     >
-      {formatNumber(entry.lsn)} {entry.op} {entry.key}
+      <span className="text-amber">{formatNumber(entry.lsn)}</span> {entry.op} {entry.key}
       {entry.detail ? ` ${entry.detail}` : ""} crc {entry.crcOk ? "ok" : "BAD"}
       {entry.fsyncMs !== undefined ? ` · fsync ${entry.fsyncMs.toFixed(1)}ms` : ""}
     </p>
@@ -53,7 +53,7 @@ export function RightRail({ snapshot }: { snapshot: EngineSnapshot }) {
     <div className="flex min-w-0 flex-col gap-4">
       <section
         aria-label="WAL live tail"
-        className={`overflow-x-auto rounded-3xl border border-line bg-card p-5 transition-opacity duration-500 ${
+        className={`overflow-x-auto border border-line bg-card p-5 transition-opacity duration-500 ${
           status === "killed" ? "opacity-40" : "opacity-100"
         }`}
       >
@@ -70,14 +70,14 @@ export function RightRail({ snapshot }: { snapshot: EngineSnapshot }) {
 
       <section
         aria-label="Recovery replay"
-        className="rounded-3xl border border-ink/70 bg-card p-5"
+        className="border border-amber/50 bg-card p-5 shadow-[0_0_32px_rgba(255,178,36,0.08)]"
       >
         <div className="flex items-baseline justify-between">
           <h2 className="font-mono text-xs tracking-[0.2em] text-ink">RECOVERY REPLAY</h2>
           <span className="font-mono text-xs text-muted tabular-nums">{replay.progress}%</span>
         </div>
         <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-line"
+          className="mt-4 h-2 overflow-hidden bg-line"
           role="progressbar"
           aria-valuenow={replay.progress}
           aria-valuemin={0}
@@ -85,7 +85,7 @@ export function RightRail({ snapshot }: { snapshot: EngineSnapshot }) {
           aria-label="Recovery replay progress"
         >
           <div
-            className="h-full rounded-full bg-ink transition-[width] duration-150 ease-linear"
+            className="h-full bg-amber shadow-[0_0_14px_rgba(255,178,36,0.8)] transition-[width] duration-150 ease-linear"
             style={{ width: `${replay.progress}%` }}
           />
         </div>
@@ -159,7 +159,7 @@ export function KeysPanel({ snapshot }: { snapshot: EngineSnapshot }) {
 
       <section
         aria-label="Keys"
-        className="min-w-0 overflow-hidden rounded-3xl border border-line bg-card"
+        className="min-w-0 overflow-hidden border border-line bg-card"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
           <h2 className="font-mono text-xs tracking-[0.24em] text-ink">KEYS</h2>
@@ -172,7 +172,7 @@ export function KeysPanel({ snapshot }: { snapshot: EngineSnapshot }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="search keys, e.g. user:*"
-            className="w-full max-w-[260px] rounded-full border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink placeholder:text-faint"
+            className="w-full max-w-[260px] border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink placeholder:text-faint"
           />
         </div>
 
@@ -208,7 +208,7 @@ export function KeysPanel({ snapshot }: { snapshot: EngineSnapshot }) {
                     {entry.ttlSeconds === null ? (
                       <span className="text-faint">none</span>
                     ) : (
-                      <span className={entry.ttlSeconds <= 15 ? "text-ink" : undefined}>
+                      <span className={entry.ttlSeconds <= 15 ? "text-amber" : undefined}>
                         {entry.ttlSeconds}s
                       </span>
                     )}
@@ -258,7 +258,7 @@ export function WalPanel({ snapshot }: { snapshot: EngineSnapshot }) {
         />
       </div>
 
-      <section aria-label="Write-ahead log" className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+      <section aria-label="Write-ahead log" className="border border-line bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-mono text-xs tracking-[0.24em] text-ink">WRITE-AHEAD LOG</h2>
           <span className="font-mono text-xs text-faint">append · crc32 · fsync before +OK</span>
@@ -309,7 +309,7 @@ export function SnapshotsPanel({
 }) {
   const { status, snapshots, stats } = snapshot;
   return (
-    <section aria-label="Snapshots" className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+    <section aria-label="Snapshots" className="border border-line bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-mono text-xs tracking-[0.24em] text-ink">SNAPSHOTS</h2>
@@ -322,7 +322,7 @@ export function SnapshotsPanel({
           type="button"
           onClick={onTakeSnapshot}
           disabled={status !== "online"}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-30"
+          className="bg-amber px-4 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-30"
         >
           Take snapshot now
         </button>
@@ -348,9 +348,9 @@ export function SnapshotsPanel({
                 <td className="px-4 py-3.5 text-muted">{snap.createdAt}</td>
                 <td className="py-3.5 pl-4">
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                    className={`border px-2.5 py-0.5 font-mono text-xs ${
                       snap.state === "current"
-                        ? "border-ink bg-ink text-bg"
+                        ? "border-amber bg-amber text-bg"
                         : "border-line-2 text-muted"
                     }`}
                   >
@@ -390,7 +390,7 @@ export function StatsPanel({ snapshot }: { snapshot: EngineSnapshot }) {
 
       <section
         aria-label="Operations per second chart"
-        className={`min-w-0 rounded-3xl border border-line bg-card p-5 transition-opacity duration-500 sm:p-6 ${
+        className={`relative min-w-0 border border-line bg-card p-5 before:absolute before:left-0 before:top-0 before:h-[3px] before:w-10 before:bg-amber transition-opacity duration-500 sm:p-6 ${
           dimmed ? "opacity-40" : "opacity-100"
         }`}
       >
@@ -403,7 +403,7 @@ export function StatsPanel({ snapshot }: { snapshot: EngineSnapshot }) {
             <div
               key={i}
               className={`flex-1 rounded-t-sm transition-[height] duration-500 ${
-                i === stats.opsHistory.length - 1 ? "bg-ink" : "bg-line-2"
+                i === stats.opsHistory.length - 1 ? "bg-amber shadow-[0_0_10px_rgba(255,178,36,0.8)]" : "bg-amber/30"
               }`}
               style={{ height: `${Math.max(6, (value / max) * 100)}%` }}
             />
@@ -441,7 +441,7 @@ export function SettingsPanel({ isDemo }: { isDemo: boolean }) {
   const [sweeper, setSweeper] = useState(true);
 
   return (
-    <section aria-label="Settings" className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+    <section aria-label="Settings" className="border border-line bg-card p-5 sm:p-6">
       <h2 className="font-mono text-xs tracking-[0.24em] text-ink">SETTINGS</h2>
       <p className="mt-1.5 text-sm text-muted">
         Server configuration. These controls are wired to local state for the demo; they map to
@@ -461,7 +461,7 @@ export function SettingsPanel({ isDemo }: { isDemo: boolean }) {
             id="fsync-policy"
             value={fsyncPolicy}
             onChange={(e) => setFsyncPolicy(e.target.value)}
-            className="rounded-full border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink"
+            className="border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink"
           >
             <option value="always">always — fsync before +OK</option>
             <option value="everysec">everysec — fsync each second</option>
@@ -481,7 +481,7 @@ export function SettingsPanel({ isDemo }: { isDemo: boolean }) {
             id="snapshot-every"
             value={snapshotEvery}
             onChange={(e) => setSnapshotEvery(e.target.value)}
-            className="rounded-full border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink"
+            className="border border-line-2 bg-bg px-4 py-2 font-mono text-xs text-ink"
           >
             <option value="1000">every 1,000 ops</option>
             <option value="10000">every 10,000 ops</option>
@@ -501,7 +501,7 @@ export function SettingsPanel({ isDemo }: { isDemo: boolean }) {
             aria-label="Expiry sweeper"
             onClick={() => setSweeper((v) => !v)}
             className={`relative h-7 w-12 rounded-full border transition-colors ${
-              sweeper ? "border-ink bg-ink" : "border-line-2 bg-bg"
+              sweeper ? "border-amber bg-amber" : "border-line-2 bg-bg"
             }`}
           >
             <span

@@ -46,20 +46,20 @@ export function DashboardApp() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:px-8">
           <Logo />
           <p
-            className="inline-flex items-center gap-2 rounded-full border border-line-2 px-3.5 py-1.5 font-mono text-xs text-muted"
+            className="inline-flex items-center gap-2 border border-line-2 bg-card/70 px-3.5 py-1.5 font-mono text-xs text-muted"
             role="status"
             aria-live="polite"
           >
             <span
               aria-hidden="true"
               className={`h-1.5 w-1.5 rounded-full ${
-                status === "online" ? "bg-ink" : status === "replaying" ? "bg-muted" : "bg-faint"
+                status === "online" ? "bg-amber shadow-[0_0_10px_rgba(255,178,36,0.9)]" : status === "replaying" ? "bg-cyan" : "bg-danger"
               }`}
             />
             {statusLabel} · localhost:6380 · uptime {formatUptime(stats.uptimeSeconds)}
           </p>
           {engine.isDemo ? (
-            <span className="rounded-full border border-dashed border-line-2 px-3 py-1.5 font-mono text-[11px] text-faint">
+            <span className="border border-dashed border-amber/40 px-3 py-1.5 font-mono text-[11px] text-faint">
               demo data — backend not connected
             </span>
           ) : null}
@@ -68,7 +68,7 @@ export function DashboardApp() {
               type="button"
               onClick={() => engine.kill()}
               disabled={status !== "online"}
-              className="rounded-full border border-dashed border-faint px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-30"
+              className="border border-dashed border-danger/60 px-5 py-2.5 text-sm font-medium text-danger transition-colors hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-30"
             >
               Kill server (SIGKILL)
             </button>
@@ -76,7 +76,7 @@ export function DashboardApp() {
               type="button"
               onClick={() => engine.restartAndReplay()}
               disabled={status === "replaying"}
-              className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+              className="bg-amber px-5 py-2.5 text-sm font-semibold text-bg shadow-[0_0_20px_rgba(255,178,36,0.35)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status === "replaying" ? "Replaying…" : "Restart and replay"}
             </button>
@@ -106,10 +106,10 @@ export function DashboardApp() {
                 tabIndex={activeTab === tab ? 0 : -1}
                 onClick={() => setActiveTab(tab)}
                 onKeyDown={(e) => onTabKeyDown(e, i)}
-                className={`whitespace-nowrap rounded-2xl px-4 py-3 text-left text-[15px] transition-colors ${
+                className={`whitespace-nowrap border-l-2 px-4 py-3 text-left text-[15px] transition-colors ${
                   activeTab === tab
-                    ? "bg-card-2 font-medium text-ink"
-                    : "text-muted hover:bg-card hover:text-ink"
+                    ? "border-amber bg-amber/10 font-medium text-amber-soft"
+                    : "border-transparent text-muted hover:bg-card hover:text-ink"
                 }`}
               >
                 {tab}

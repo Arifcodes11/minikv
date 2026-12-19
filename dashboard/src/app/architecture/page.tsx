@@ -27,11 +27,11 @@ function Box({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 sm:p-5 ${
+      className={`rounded-sm border p-4 sm:p-5 ${
         inverted
-          ? "border-ink bg-ink text-bg"
+          ? "border-amber bg-amber text-bg"
           : outlined
-            ? "border-ink/80 bg-card text-ink"
+            ? "border-amber/80 bg-card text-ink"
             : dashed
               ? "border-dashed border-line-2 bg-card text-ink"
               : "border-line bg-card text-ink"
@@ -41,7 +41,7 @@ function Box({
       {detail ? (
         <p
           className="mt-1 font-mono text-xs leading-5"
-          style={{ color: inverted ? "#404040" : "#8c8c8c" }}
+          style={{ color: inverted ? "#5a3d05" : "#667085" }}
         >
           {detail}
         </p>
@@ -54,7 +54,7 @@ function Arrow({ label, vertical = false }: { label?: string; vertical?: boolean
   if (vertical) {
     return (
       <div className="flex items-center gap-2 py-1 pl-6" aria-hidden="true">
-        <span className="text-faint">↓</span>
+        <span className="text-amber">↓</span>
         {label ? <span className="font-mono text-[11px] text-faint">{label}</span> : null}
       </div>
     );
@@ -64,7 +64,7 @@ function Arrow({ label, vertical = false }: { label?: string; vertical?: boolean
       {label ? (
         <span className="whitespace-nowrap font-mono text-[11px] text-faint">{label}</span>
       ) : null}
-      <span className="text-faint">→</span>
+      <span className="text-amber">→</span>
     </div>
   );
 }
@@ -104,9 +104,9 @@ function StepCards({
         return (
           <li
             key={step.title}
-            className={`rounded-2xl border p-4 ${
+            className={`rounded-sm border p-4 ${
               inverted
-                ? "border-ink bg-ink text-bg"
+                ? "border-amber bg-amber text-bg"
                 : dashed
                   ? "border-dashed border-line-2 bg-card"
                   : "border-line bg-card"
@@ -114,14 +114,14 @@ function StepCards({
           >
             <p
               className="font-mono text-xs"
-              style={{ color: inverted ? "#737373" : "#737373" }}
+              style={{ color: inverted ? "#667085" : "#667085" }}
             >
               {String(i + 1).padStart(2, "0")}
             </p>
             <p className="mt-2.5 font-semibold tracking-tight">{step.title}</p>
             <p
               className="mt-1 font-mono text-xs leading-5"
-              style={{ color: inverted ? "#404040" : "#8c8c8c" }}
+              style={{ color: inverted ? "#5a3d05" : "#667085" }}
             >
               {step.detail}
             </p>
@@ -168,7 +168,7 @@ export default function ArchitecturePage() {
             </div>
 
             {/* Server */}
-            <div className="rounded-3xl border border-dashed border-line-2 p-4 sm:p-6">
+            <div className="border border-dashed border-line-2 p-4 sm:p-6">
               <p className="eyebrow">MiniKV server · Java 21</p>
 
               <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -185,7 +185,7 @@ export default function ArchitecturePage() {
                 </div>
 
                 <div className="flex flex-col gap-4">
-                  <div className="rounded-2xl border border-ink/80 bg-card p-4 sm:p-5">
+                  <div className="rounded-sm border border-amber/80 bg-card p-4 sm:p-5">
                     <p className="text-[15px] font-semibold tracking-tight">Recovery on boot</p>
                     <ol className="mt-2 space-y-1 font-mono text-xs leading-5 text-muted">
                       <li>1 load latest snapshot</li>
@@ -213,10 +213,10 @@ export default function ArchitecturePage() {
             </div>
 
             {/* Disk */}
-            <div className="rounded-3xl border border-line bg-card p-4 sm:p-5">
+            <div className="border border-line bg-card p-4 sm:p-5">
               <p className="eyebrow">Disk · ./data</p>
               <div className="mt-4 flex flex-col gap-2.5 font-mono text-xs">
-                <p className="whitespace-nowrap rounded-xl bg-ink px-3 py-2.5 text-bg">wal-000042.log</p>
+                <p className="whitespace-nowrap rounded-xl bg-amber px-3 py-2.5 text-bg">wal-000042.log</p>
                 <p className="whitespace-nowrap rounded-xl border border-line-2 px-3 py-2.5 text-muted">
                   wal-000041.log
                 </p>
@@ -248,12 +248,12 @@ export default function ArchitecturePage() {
             Write path and recovery
           </h2>
 
-          <div className="mt-10 rounded-3xl border border-line bg-card p-5 sm:p-7">
+          <div className="mt-10 border border-line bg-card p-5 sm:p-7">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-mono text-xs tracking-[0.18em] text-ink">
                 A · WRITE PATH · SET user:1 alice
               </p>
-              <p className="font-mono text-xs text-faint">white = the crash-safe point</p>
+              <p className="font-mono text-xs text-faint">amber = the crash-safe point</p>
             </div>
             <StepCards
               invertedIndex={[2, 3]}
@@ -272,7 +272,7 @@ export default function ArchitecturePage() {
             </p>
           </div>
 
-          <div className="mt-4 rounded-3xl border border-ink/70 bg-card p-5 sm:p-7">
+          <div className="mt-4 border border-amber/70 bg-card p-5 sm:p-7">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-mono text-xs tracking-[0.18em] text-ink">
                 B · CRASH RECOVERY · after kill -9
@@ -297,7 +297,7 @@ export default function ArchitecturePage() {
             </p>
           </div>
 
-          <div className="mt-4 rounded-3xl border border-line bg-card p-5 sm:p-7">
+          <div className="mt-4 border border-line bg-card p-5 sm:p-7">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-mono text-xs tracking-[0.18em] text-ink">
                 C · WAL RECORD FORMAT · one record on disk
@@ -322,7 +322,7 @@ export default function ArchitecturePage() {
                     field.grow ? "min-w-[140px] flex-1" : ""
                   } ${
                     field.inverted
-                      ? "border-ink bg-ink font-semibold text-bg"
+                      ? "border-amber bg-amber font-semibold text-bg"
                       : field.dashed
                         ? "border-dashed border-line-2 text-muted"
                         : "border-line-2 text-ink"
@@ -331,7 +331,7 @@ export default function ArchitecturePage() {
                   {field.name}
                   <span
                     className="mt-0.5 block text-[11px]"
-                    style={{ color: field.inverted ? "#525252" : "#737373" }}
+                    style={{ color: field.inverted ? "#6b4a08" : "#667085" }}
                   >
                     {field.size}
                   </span>
@@ -344,31 +344,31 @@ export default function ArchitecturePage() {
             </p>
           </div>
 
-          <div className="mt-4 rounded-3xl border border-line bg-card p-5 sm:p-7">
+          <div className="mt-4 border border-line bg-card p-5 sm:p-7">
             <p className="mb-5 font-mono text-xs tracking-[0.18em] text-ink">
               D · SEGMENTS AND SNAPSHOTS
             </p>
             <div className="grid gap-3 font-mono text-sm sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-line-2 p-4">
+              <div className="rounded-sm border border-line-2 p-4">
                 <p className="text-xs text-faint">sealed</p>
                 <p className="mt-2 text-ink">wal-000041.log</p>
                 <p className="mt-1 text-xs text-muted">lsn 4,001 to 8,000</p>
               </div>
-              <div className="rounded-2xl border border-ink bg-ink p-4 text-bg">
-                <p className="text-xs" style={{ color: "#525252" }}>
+              <div className="rounded-sm border border-amber bg-amber p-4 text-bg">
+                <p className="text-xs" style={{ color: "#6b4a08" }}>
                   checkpoint
                 </p>
                 <p className="mt-2 font-semibold">snapshot-000040.snap</p>
-                <p className="mt-1 text-xs" style={{ color: "#404040" }}>
+                <p className="mt-1 text-xs" style={{ color: "#5a3d05" }}>
                   state at lsn 9,000
                 </p>
               </div>
-              <div className="rounded-2xl border border-ink/80 p-4">
+              <div className="rounded-sm border border-amber/80 p-4">
                 <p className="text-xs text-faint">active</p>
                 <p className="mt-2 text-ink">wal-000042.log</p>
                 <p className="mt-1 text-xs text-muted">lsn 9,001 and counting</p>
               </div>
-              <div className="rounded-2xl border border-dashed border-line-2 p-4">
+              <div className="rounded-sm border border-dashed border-line-2 p-4">
                 <p className="text-xs text-faint">after a crash</p>
                 <p className="mt-2 text-ink">torn tail</p>
                 <p className="mt-1 text-xs text-muted">truncated at last good crc</p>
@@ -382,7 +382,7 @@ export default function ArchitecturePage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-20 flex flex-col items-center rounded-3xl border border-line bg-card px-6 py-14 text-center">
+        <section className="mt-20 flex flex-col items-center border border-line bg-card px-6 py-14 text-center">
           <h2 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
             See it recover, live.
           </h2>
@@ -393,13 +393,13 @@ export default function ArchitecturePage() {
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               href="/dashboard"
-              className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-85"
+              className="bg-amber px-6 py-3 text-sm font-semibold text-bg transition-opacity hover:opacity-85"
             >
               Open the dashboard
             </Link>
             <Link
               href="/"
-              className="rounded-full border border-line-2 px-6 py-3 text-sm font-medium transition-colors hover:border-faint"
+              className="border border-line-2 px-6 py-3 text-sm font-medium transition-colors hover:border-amber/60 hover:text-amber-soft"
             >
               Back to home
             </Link>

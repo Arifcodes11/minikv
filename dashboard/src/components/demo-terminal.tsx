@@ -94,18 +94,18 @@ export function DemoTerminal() {
   return (
     <div
       ref={containerRef}
-      className="w-full rounded-3xl border border-line bg-card p-5 text-left sm:p-8"
+      className="w-full border border-amber/25 bg-card/90 p-5 shadow-[0_0_44px_rgba(255,178,36,0.07)] text-left sm:p-8"
     >
       <div className="mb-5 flex items-center justify-between">
         <div className="flex gap-2" aria-hidden="true">
-          <span className="h-3 w-3 rounded-full bg-line-2" />
-          <span className="h-3 w-3 rounded-full bg-line-2" />
-          <span className="h-3 w-3 rounded-full bg-line-2" />
+          <span className="h-2.5 w-2.5 bg-amber" />
+          <span className="h-2.5 w-2.5 bg-line-2" />
+          <span className="h-2.5 w-2.5 bg-line-2" />
         </div>
         <button
           type="button"
           onClick={start}
-          className="rounded-full border border-line-2 px-3.5 py-1.5 font-mono text-xs text-muted transition-colors hover:border-faint hover:text-ink"
+          className="border border-line-2 px-3.5 py-1.5 font-mono text-xs text-muted transition-colors hover:border-amber/60 hover:text-amber-soft"
         >
           {running ? "running…" : "replay demo"}
         </button>
@@ -124,21 +124,21 @@ export function DemoTerminal() {
                 ? "text-ink"
                 : line.kind === "system"
                   ? "text-faint"
-                  : "text-muted"
+                  : "text-amber-soft"
             }
           >
-            {line.kind === "command" ? <span className="text-faint">$ </span> : null}
+            {line.kind === "command" ? <span className="text-amber">$ </span> : null}
             {line.text}
             {finished && i === SCRIPT.length - 1 ? (
-              <span className="cursor-blink ml-1.5 inline-block h-4 w-2 translate-y-0.5 bg-ink" aria-hidden="true" />
+              <span className="cursor-blink ml-1.5 inline-block h-4 w-2 translate-y-0.5 bg-amber" aria-hidden="true" />
             ) : null}
           </p>
         ))}
         {running && visibleLines < SCRIPT.length && SCRIPT[visibleLines].kind === "command" ? (
           <p className="text-ink">
-            <span className="text-faint">$ </span>
+            <span className="text-amber">$ </span>
             {SCRIPT[visibleLines].text.slice(0, typedChars)}
-            <span className="cursor-blink ml-0.5 inline-block h-4 w-2 translate-y-0.5 bg-ink" aria-hidden="true" />
+            <span className="cursor-blink ml-0.5 inline-block h-4 w-2 translate-y-0.5 bg-amber" aria-hidden="true" />
           </p>
         ) : null}
       </div>

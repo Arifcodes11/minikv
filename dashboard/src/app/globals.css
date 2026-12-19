@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
+/* MiniKV identity: travelling along the log.
+   Deep ink space, one signature amber (the write head), warm off-white text.
+   Deliberately distinct from FlowForge's strict monochrome. */
 @theme {
-  --color-bg: #0a0a0a;
-  --color-card: #0f0f0f;
-  --color-card-2: #141414;
-  --color-line: #232323;
-  --color-line-2: #2e2e2e;
-  --color-ink: #fafafa;
-  --color-muted: #a3a3a3;
-  --color-faint: #737373;
+  --color-bg: #05070d;
+  --color-card: #0a0f1a;
+  --color-card-2: #0e1626;
+  --color-line: #1c2739;
+  --color-line-2: #2b3a52;
+  --color-ink: #f5efe4;
+  --color-muted: #9aa3b2;
+  --color-faint: #667085;
+  --color-amber: #ffb224;
+  --color-amber-soft: #ffd27a;
+  --color-cyan: #67e8f9;
+  --color-danger: #ff6b57;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
@@ -22,101 +29,174 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 ::selection {
-  background: #fafafa;
-  color: #0a0a0a;
+  background: var(--color-amber);
+  color: #05070d;
 }
 
-/* Dot grid — hero and CTA sections only, per the design set. */
-.dot-grid {
-  background-image: radial-gradient(#262626 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Blueprint segment grid — the log's graph paper, not a dot grid. */
+.blueprint {
+  background-image:
+    linear-gradient(rgba(43, 58, 82, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(43, 58, 82, 0.35) 1px, transparent 1px),
+    linear-gradient(rgba(28, 39, 57, 0.5) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 39, 57, 0.5) 1px, transparent 1px);
+  background-size: 224px 224px, 224px 224px, 56px 56px, 56px 56px;
 }
 
 .eyebrow {
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
   color: var(--color-faint);
 }
 
+.eyebrow-amber {
+  color: var(--color-amber);
+}
+
 :focus-visible {
-  outline: 2px solid #fafafa;
+  outline: 2px solid var(--color-amber);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 2px;
+}
+
+/* Rectangular key block — the shape language of the log. */
+.key-block {
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 178, 36, 0.35);
+  background: rgba(10, 15, 26, 0.85);
+  padding: 0.45rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-amber-soft);
+  box-shadow: 0 0 24px rgba(255, 178, 36, 0.08);
+}
+
+.key-block::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--color-amber);
+  flex: none;
+}
+
+/* The glowing WAL track that runs through the page. */
+.wal-track {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 178, 36, 0.25) 12%,
+    var(--color-amber) 50%,
+    rgba(255, 178, 36, 0.25) 88%,
+    transparent
+  );
+  box-shadow: 0 0 18px rgba(255, 178, 36, 0.45);
 }
 
 @keyframes blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
+.cursor-blink { animation: blink 1s step-end infinite; }
 
-.cursor-blink {
-  animation: blink 1s step-end infinite;
-}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 1.1s linear infinite; display: inline-block; }
+.orbit-spin { animation: spin-slow 46s linear infinite; }
+.orbit-spin-rev { animation: spin-slow 64s linear infinite reverse; }
 
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes drift-x {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(26px); }
 }
-
-.spin-slow {
-  animation: spin-slow 1.1s linear infinite;
-  display: inline-block;
-}
+.drift-x { animation: drift-x 7s ease-in-out infinite; }
 
 @keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--tilt, 0deg));
-  }
-  50% {
-    transform: translateY(-8px) rotate(var(--tilt, 0deg));
-  }
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-9px) rotate(var(--tilt, 0deg)); }
 }
+.float-block { animation: float-y 6s ease-in-out infinite; }
 
-.float-pill {
-  animation: float-y 6s ease-in-out infinite;
+@keyframes write-head {
+  0% { left: 2%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { left: 97%; opacity: 0; }
 }
+.write-head { animation: write-head 5.5s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+
+@keyframes fsync-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 178, 36, 0.45), 0 0 42px rgba(255, 178, 36, 0.35); }
+  50% { box-shadow: 0 0 0 22px rgba(255, 178, 36, 0), 0 0 70px rgba(255, 178, 36, 0.55); }
+}
+.fsync-pulse { animation: fsync-pulse 2.2s ease-in-out infinite; }
+
+@keyframes glitch {
+  0%, 86%, 100% { transform: translate(0, 0); }
+  88% { transform: translate(-3px, 1px) skewX(-4deg); }
+  90% { transform: translate(3px, -1px); }
+  92% { transform: translate(-2px, 0) skewX(3deg); }
+  94% { transform: translate(0, 0); }
+}
+.glitch { animation: glitch 3.4s steps(1) infinite; }
 
 @keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+.fade-up { animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.fade-up {
-  animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes scroll-hint {
+  0%, 100% { transform: translateX(0); opacity: 0.55; }
+  50% { transform: translateX(8px); opacity: 1; }
+}
+.scroll-hint-arrow { animation: scroll-hint 1.8s ease-in-out infinite; display: inline-block; }
+
+/* Horizontal journey: stacked by default (no JS / reduced motion),
+   JS adds .journey-live to switch to the pinned horizontal track. */
+.journey-track {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  padding: 7rem 1.25rem 6rem;
+}
+.journey-live {
+  height: 100svh;
+  overflow: hidden;
+}
+.journey-live .journey-track {
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+  width: max-content;
+  gap: 7vw;
+  padding: 0 9vw;
+  will-change: transform;
+}
+.journey-panel {
+  width: 100%;
+  flex: none;
+}
+.journey-live .journey-panel {
+  width: min(86vw, 700px);
+}
+@media (min-width: 1024px) {
+  .journey-live .journey-panel { width: min(54vw, 760px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .cursor-blink,
-  .spin-slow,
-  .float-pill,
-  .fade-up {
+  html { scroll-behavior: auto; }
+  .cursor-blink, .spin-slow, .orbit-spin, .orbit-spin-rev, .drift-x,
+  .float-block, .write-head, .fsync-pulse, .glitch, .fade-up,
+  .scroll-hint-arrow {
     animation: none;
   }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-  }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  [data-journey-blocks] { display: none; }
 }

@@ -4,7 +4,7 @@ export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-[9px] bg-ink font-bold text-bg"
+      className="inline-flex shrink-0 items-center justify-center rounded-[4px] bg-amber font-bold text-bg shadow-[0_0_18px_rgba(255,178,36,0.45)]"
       style={{ width: size, height: size, fontSize: size * 0.5 }}
     >
       K
