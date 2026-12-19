@@ -22,7 +22,9 @@ $ minikv-cli GET user:1
 
 ## Status
 
-**Frontend first.** This repository currently contains the complete
+**Frontend first — live at [minikv.vercel.app](https://minikv.vercel.app)**
+(landing · [/dashboard](https://minikv.vercel.app/dashboard) ·
+[/architecture](https://minikv.vercel.app/architecture)). This repository currently contains the complete
 Next.js frontend — landing page, live dashboard, and architecture pages —
 running on a **simulated demo data layer**. There is no Java server behind
 it yet, and the dashboard says so in the UI ("demo data — backend not
