@@ -1,0 +1,145 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Logo } from "@/components/logo";
+import { formatUptime } from "@/lib/format";
+import { useEngine } from "@/lib/use-engine";
+import {
+  KeysPanel,
+  RightRail,
+  SettingsPanel,
+  SnapshotsPanel,
+  StatsPanel,
+  WalPanel,
+} from "./panels";
+
+const TABS = ["Keys", "WAL log", "Snapshots", "Stats", "Settings"] as const;
+type Tab = (typeof TABS)[number];
+
+export function DashboardApp() {
+  const { engine, snapshot } = useEngine();
+  const [activeTab, setActiveTab] = useState<Tab>("Keys");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const { status, stats } = snapshot;
+
+  const statusLabel =
+    status === "online" ? "online" : status === "killed" ? "killed (SIGKILL)" : "replaying…";
+
+  function onTabKeyDown(event: React.KeyboardEvent, index: number) {
+    let next: number | null = null;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      next = (index + 1) % TABS.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      next = (index - 1 + TABS.length) % TABS.length;
+    }
+    if (next !== null) {
+      event.preventDefault();
+      setActiveTab(TABS[next]);
+      tabRefs.current[next]?.focus();
+    }
+  }
+
+  return (
+    <div className="min-h-screen">
+      {/* Top bar */}
+      <header className="border-b border-line">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:px-8">
+          <Logo />
+          <p
+            className="inline-flex items-center gap-2 rounded-full border border-line-2 px-3.5 py-1.5 font-mono text-xs text-muted"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                status === "online" ? "bg-ink" : status === "replaying" ? "bg-muted" : "bg-faint"
+              }`}
+            />
+            {statusLabel} · localhost:6380 · uptime {formatUptime(stats.uptimeSeconds)}
+          </p>
+          {engine.isDemo ? (
+            <span className="rounded-full border border-dashed border-line-2 px-3 py-1.5 font-mono text-[11px] text-faint">
+              demo data — backend not connected
+            </span>
+          ) : null}
+          <div className="ml-auto flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => engine.kill()}
+              disabled={status !== "online"}
+              className="rounded-full border border-dashed border-faint px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              Kill server (SIGKILL)
+            </button>
+            <button
+              type="button"
+              onClick={() => engine.restartAndReplay()}
+              disabled={status === "replaying"}
+              className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {status === "replaying" ? "Replaying…" : "Restart and replay"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)_360px]">
+        {/* Sidebar tabs */}
+        <nav aria-label="Dashboard sections" className="border-line px-3 py-4 lg:border-r lg:py-6">
+          <div
+            role="tablist"
+            aria-orientation="vertical"
+            className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+          >
+            {TABS.map((tab, i) => (
+              <button
+                key={tab}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`tab-${tab}`}
+                aria-selected={activeTab === tab}
+                aria-controls={`panel-${tab}`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                onClick={() => setActiveTab(tab)}
+                onKeyDown={(e) => onTabKeyDown(e, i)}
+                className={`whitespace-nowrap rounded-2xl px-4 py-3 text-left text-[15px] transition-colors ${
+                  activeTab === tab
+                    ? "bg-card-2 font-medium text-ink"
+                    : "text-muted hover:bg-card hover:text-ink"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        {/* Main panel */}
+        <main className="min-w-0 px-5 py-5 sm:px-6 lg:py-6">
+          <div
+            role="tabpanel"
+            id={`panel-${activeTab}`}
+            aria-labelledby={`tab-${activeTab}`}
+          >
+            {activeTab === "Keys" ? <KeysPanel snapshot={snapshot} /> : null}
+            {activeTab === "WAL log" ? <WalPanel snapshot={snapshot} /> : null}
+            {activeTab === "Snapshots" ? (
+              <SnapshotsPanel snapshot={snapshot} onTakeSnapshot={() => engine.takeSnapshot()} />
+            ) : null}
+            {activeTab === "Stats" ? <StatsPanel snapshot={snapshot} /> : null}
+            {activeTab === "Settings" ? <SettingsPanel isDemo={engine.isDemo} /> : null}
+          </div>
+        </main>
+
+        {/* Right rail */}
+        <aside className="min-w-0 border-line px-5 pb-8 sm:px-6 lg:border-l lg:px-5 lg:py-6">
+          <RightRail snapshot={snapshot} />
+        </aside>
+      </div>
+    </div>
+  );
+}

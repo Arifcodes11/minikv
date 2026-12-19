@@ -1,0 +1,33 @@
+# MiniKV — FUTURE stack stub. NOT runnable yet.
+#
+# The Java 21 server does not exist yet (frontend-first build), so there is
+# no server image to run and the dashboard currently uses simulated demo
+# data. This file records the intended shape of the final stack so it can
+# be filled in when the backend lands:
+#
+#   docker compose up minikv     # server :6380 (TCP) + :8080 (metrics WS)
+#   dashboard on :3000, pointed at the gateway via NEXT_PUBLIC_MINIKV_WS_URL
+#
+# Uncomment and complete once server/ and dashboard/Dockerfile exist.
+
+# services:
+#   minikv:
+#     build: ./server
+#     ports:
+#       - "6380:6380"   # RESP-lite TCP protocol
+#       - "8080:8080"   # metrics gateway WebSocket
+#     volumes:
+#       - minikv-data:/data   # WAL segments + snapshots live here
+#     command: ["--data", "/data", "--port", "6380"]
+#
+#   dashboard:
+#     build: ./dashboard
+#     ports:
+#       - "3000:3000"
+#     environment:
+#       - NEXT_PUBLIC_MINIKV_WS_URL=ws://localhost:8080/metrics
+#     depends_on:
+#       - minikv
+#
+# volumes:
+#   minikv-data:

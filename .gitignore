@@ -1,0 +1,27 @@
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Java / Gradle (server, planned)
+.gradle/
+server/build/
+*.class
+
+# MiniKV runtime data
+data/
+*.log
+*.snap
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
