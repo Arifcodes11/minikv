@@ -1,84 +1,131 @@
-# MiniKV
-
-**A key-value store that remembers.**
-
-MiniKV is a small Redis-style key-value store. Every write goes to a
-write-ahead log (WAL) on disk — appended, checksummed with crc32, and
-fsynced — *before* it is applied to memory and acknowledged. Kill the
-process mid-write with `kill -9` and it restarts, replays its log, and
-comes back with every acknowledged key.
+<div align="center">
 
 ```
+███╗   ███╗██╗███╗   ██╗██╗██╗  ██╗██╗   ██╗
+████╗ ████║██║████╗  ██║██║██║ ██╔╝██║   ██║
+██╔████╔██║██║██╔██╗ ██║██║█████╔╝ ██║   ██║
+██║╚██╔╝██║██║██║╚██╗██║██║██╔═██╗ ╚██╗ ██╔╝
+██║ ╚═╝ ██║██║██║ ╚████║██║██║  ██╗ ╚████╔╝
+╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝  ╚═══╝
+```
+
+### ▰ A key-value store that remembers.
+
+**A small Redis-style key-value store with a write-ahead log at its
+heart** — every write is appended to the WAL, checksummed with crc32 and
+fsynced to disk *before* it is applied to memory and acknowledged. Kill
+the process mid-write with `kill -9`: it restarts, replays its log, and
+comes back with every acknowledged key.
+
+<br/>
+
+[![Live Demo](https://img.shields.io/badge/▶_LIVE_DEMO-ffb224?style=for-the-badge&logo=vercel&logoColor=black)](https://minikv.vercel.app)
+[![Dashboard](https://img.shields.io/badge/▰_DASHBOARD-1a1206?style=for-the-badge)](https://minikv.vercel.app/dashboard)
+[![Architecture](https://img.shields.io/badge/▦_ARCHITECTURE-1a1206?style=for-the-badge)](https://minikv.vercel.app/architecture)
+[![CI](https://img.shields.io/github/actions/workflow/status/Arifcodes11/minikv/ci.yml?style=for-the-badge&label=CI&color=ffb224)](https://github.com/Arifcodes11/minikv/actions)
+
+![Java 21](https://img.shields.io/badge/Java-21-ffb224?style=flat-square&logo=openjdk&logoColor=black)
+![Virtual Threads](https://img.shields.io/badge/Virtual_Threads-1a1206?style=flat-square)
+![Zero Runtime Deps](https://img.shields.io/badge/Runtime_Deps-0-ffb224?style=flat-square)
+![Next.js](https://img.shields.io/badge/Next.js-1a1206?style=flat-square&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-ffb224?style=flat-square&logo=typescript&logoColor=black)
+![WebSocket](https://img.shields.io/badge/WebSocket-1a1206?style=flat-square)
+
+> **Status: ~70% complete · frontend live, backend built and tested.**
+> The Java 21 server (WAL, fsync, snapshots, crash recovery, metrics
+> gateway) is in `server/` with tests including a real `kill -9`
+> subprocess recovery test, verified locally. The hosted dashboard still
+> runs **simulated demo data (badged in the UI)** until the gateway is
+> deployed and `NEXT_PUBLIC_MINIKV_WS_URL` points at it — nothing here
+> pretends to be live that isn't.
+
+</div>
+
+---
+
+## `> why_minikv`
+
+Most toy key-value stores keep everything in a `HashMap` and lose it all
+on restart. MiniKV is built around one rule — **log first, apply second**
+— the same durability idea real databases use, small enough to read end
+to end.
+
+| | |
+|---|---|
+| ▰ **WAL-first writes** | Append → crc32 → fsync → apply → `+OK`. An acknowledged write is already on disk |
+| ⟳ **Crash recovery** | Boot loads the latest snapshot, replays newer WAL records, truncates any torn tail |
+| ▦ **Snapshots + segments** | Periodic full-state dumps bound recovery time; covered WAL segments are deleted |
+| ⏱ **TTL built in** | `SET … EX/PX`, `EXPIRE`, `TTL` with a background sweeper; absolute expiry makes replay deterministic |
+| ⚡ **Virtual threads** | One cheap Java 21 virtual thread per connection — thousands of clients, no pool to tune |
+| ◐ **Zero runtime deps** | Plain TCP, hand-rolled RESP-lite, HTTP/WebSocket gateway — JDK only |
+| 🛡 **Limits everywhere** | Bulk ≤ 16 MiB, key ≤ 4 KiB, ≤ 1024 args, `KEYS` capped at 1000 — explicit, enforced |
+
+## `> see_it_crash`
+
+```text
 $ minikv-cli SET user:1 alice
-+OK
-$ kill -9 $(pgrep minikv)
-[engine] process killed
++OK                              # fsynced to the WAL before this reply
+
+$ kill -9 $(pgrep minikv)        # pull the plug, no warning
+[engine] process killed          # memory gone — only the log survives
+
 $ ./minikv --data ./data
 [recovery] snapshot lsn 9,000 loaded · replaying 1 record
 [recovery] 12,481 keys restored in 212ms
+
 $ minikv-cli GET user:1
-"alice"
+"alice"                          # every acknowledged key, back
 ```
 
-## Status
+Try the visual version: open the [live demo](https://minikv.vercel.app)
+and scroll — the camera flies forward through the log stages
+SET → append → fsync → `kill -9` → replay — then hit kill / restart on
+the [dashboard](https://minikv.vercel.app/dashboard).
 
-**Backend + frontend built.** The Java 21 server in `server/` implements
-the full design: RESP-lite TCP on `:6380` (virtual thread per connection),
-WAL-first writes with crc32 + fsync, segment rotation, snapshots, TTL
-sweeper, crash recovery with torn-tail truncation, and an HTTP/WebSocket
-metrics gateway on `:8080` (`/health`, `/metrics`). Zero runtime
-dependencies; JUnit tests include a real `kill -9` subprocess recovery
-test. Frontend live at [minikv.vercel.app](https://minikv.vercel.app)
-(landing · [/dashboard](https://minikv.vercel.app/dashboard) ·
-[/architecture](https://minikv.vercel.app/architecture)) — the hosted
-dashboard runs simulated demo data (badged in the UI) until pointed at a
-running server via `NEXT_PUBLIC_MINIKV_WS_URL`.
+## `> stack`
 
-## Run it
+| Layer | Tech |
+|---|---|
+| **Server** | Java 21 · virtual threads · plain TCP RESP-lite on `:6380` · **zero runtime dependencies** |
+| **Durability** | Write-ahead log segments + manifest · crc32 per record · fsync policy `always` / `everysec` / `no` · snapshots |
+| **Gateway** | Hand-rolled HTTP/WebSocket on `:8080` — `/health`, `/metrics`, live state push every 500ms |
+| **Dashboard** | Next.js + TypeScript + Tailwind · simulated demo engine with WebSocket live mode · GSAP ScrollTrigger + Lenis log journey |
+| **Deploy** | Frontend on Vercel Hobby (live) · `render.yaml` ready for the gateway — **$0, no card**, limits checked first |
+| **Build** | Maven wrapper · npm · GitHub Actions CI (server tests + dashboard typecheck/build) |
 
-```bash
-# Server (Java 21)
-cd server && sh ./mvnw -B package -DskipTests
-java -jar target/minikv-server.jar            # TCP :6380, gateway :8080, ./data
-nc localhost 6380                             # SET user:1 alice / GET user:1
-curl localhost:8080/health
+Amber-on-deep-ink identity throughout: `#05070d` space, one signature
+amber `#ffb224` — the WAL write head, the crash-safe point — blueprint
+segment grids and rectangular log-segment shapes from landing to dashboard.
 
-# Or the whole stack (server + dashboard with live data)
-docker compose up --build                     # dashboard :3000
+## `> architecture`
 
-# Tests + benchmark smoke
-cd server && sh ./mvnw -B test
+```mermaid
+flowchart LR
+    subgraph Clients["▰ Clients"]
+        CLI["minikv-cli / nc / redis-cli<br/>RESP-lite · inline"]
+        Dash["Next.js dashboard<br/>simulated demo · WS live mode"]
+    end
+    subgraph Server["▰ MiniKV server · Java 21"]
+        TCP["TCP :6380<br/>virtual thread per connection"]
+        Exec["Command executor<br/>serialized write path"]
+        Store["In-memory store<br/>strings · counters · TTL"]
+        WAL["WAL writer<br/>append · crc32 · fsync"]
+        Snap["Snapshotter<br/>LSN-stamped dumps"]
+        GW["Metrics gateway :8080<br/>/health · /metrics · WebSocket"]
+    end
+    Disk[("Disk<br/>WAL segments · snapshots<br/>manifest.json")]
+
+    CLI --> TCP --> Exec
+    Exec -->|"1 append + fsync"| WAL --> Disk
+    Exec -->|"2 apply"| Store
+    Exec -->|"3 +OK"| CLI
+    Snap --> Disk
+    Store --> Snap
+    GW --> Dash
+    Disk -.->|"boot: snapshot + replay"| Store
 ```
 
-Config is env/flags only: `MINIKV_PORT`, `MINIKV_WS_PORT` (or `$PORT`),
-`MINIKV_DATA_DIR`, `MINIKV_FSYNC=always|everysec|no`,
-`MINIKV_SNAPSHOT_OPS`, `MINIKV_SEGMENT_BYTES` — see
-`server/src/main/resources/application.properties`.
-
-Benchmark (this sandbox, pipelined SET, single connection):
-~2,700 ops/sec with `fsync=always`, ~3,800 ops/sec with `fsync=no` (single connection, small values; fsync cost is disk-dependent).
-
-Durability, honestly: with `fsync=always` every acknowledged write is on
-disk before `+OK`, so `kill -9` loses nothing acknowledged (tested).
-`everysec`/`no` trade that guarantee for speed, like Redis. On Render's
-free tier the disk is ephemeral and the service sleeps — fine for a demo
-gateway, not for durable data; see `render.yaml`.
-
-## Design
-
-MiniKV has its own visual identity, distinct from a generic dark theme:
-deep ink space (`#05070d`) with one signature amber (`#ffb224`, the WAL
-write head), blueprint segment grids, starfields of tiny key-blocks, and
-rectangular log-segment shapes. On the landing page, vertical scroll
-flies the camera forward through the log, front view: a pinned GSAP
-ScrollTrigger journey (Lenis-smoothed) brings five stages — SET → append
-→ fsync → `kill -9` → replay — out of the distance toward the viewer,
-each growing to full size, holding, then flying past the camera as the
-next emerges, while segment gates and star layers streak radially
-outward and an LSN counter ticks from 8,996 to 9,001. The dashboard and architecture pages share the same
-amber-on-ink system (amber = the crash-safe point).
-
-## How it works
+### How durability works
 
 - **Log first, apply second.** A write is appended to the WAL and fsynced
   before it touches the in-memory store. Crash before the fsync and the
@@ -89,59 +136,185 @@ amber-on-ink system (amber = the crash-safe point).
   unacknowledged writes are ever lost.
 - **Snapshots bound recovery time.** Periodic full-state dumps record the
   LSN they cover; boot loads the latest snapshot and replays only newer
-  records. Covered WAL segments are deleted, so the log never grows
-  forever.
-- **Virtual threads.** One cheap Java 21 virtual thread per connection —
-  thousands of clients without a thread pool to tune.
+  records. Covered WAL segments are deleted, so the log never grows forever.
+- **Deterministic replay.** Expiry is stored as absolute epoch millis in
+  the WAL payload, so replaying tomorrow gives the same state as replaying
+  today.
+- **Serialized writes, concurrent reads.** One write path keeps LSN order
+  total and simple; virtual threads keep connections cheap.
+
+> **Honest semantics:** with `fsync=always` (the default) every
+> acknowledged write survives `kill -9` — tested with a real subprocess.
+> `everysec` / `no` trade that guarantee for speed, exactly like Redis's
+> `appendfsync` settings of the same names. This is a single-node store:
+> no replication, no clustering, no auth yet — see the roadmap.
 
 Full design notes: [docs/architecture.md](docs/architecture.md) ·
 protocol spec: [docs/protocol.md](docs/protocol.md) · visual version on
-the frontend's `/architecture` route.
+the frontend's [`/architecture`](https://minikv.vercel.app/architecture) route.
 
-## Repository layout
+## `> commands`
 
-```
-minikv/
-  server/            Java 21, Maven, zero runtime deps (see docs/architecture.md)
-    src/main/java/dev/arif/minikv/
-      config/ net/ proto/ core/ wal/ snap/ ttl/ ws/ client/ util/
-    src/main/resources/    documented config defaults
-    src/test/java/         tests mirror the main packages
-    pom.xml  mvnw  Dockerfile
-  dashboard/         Next.js + TypeScript + Tailwind
-    src/app/           routes: / · /dashboard · /architecture
-    src/components/    landing + dashboard UI
-    src/lib/           MiniKVEngine: simulated demo + WebSocket live engine
-    Dockerfile
-  cli/minikv-cli     CLI launcher (Java client in server/.../client)
-  docs/              architecture.md · protocol.md
-  docker-compose.yml render.yaml
-  .github/workflows/ci.yml   dashboard build + server tests
-```
+| Command | Effect | Reply |
+|---|---|---|
+| `PING [msg]` | Liveness | `+PONG` / bulk msg |
+| `SET key value [EX sec \| PX ms]` | Store value (WAL-logged, fsynced before reply) | `+OK` |
+| `GET key` | Read key | bulk string, or `$-1` if absent/expired |
+| `DEL key [key ...]` | Delete keys (each WAL-logged) | `:n` deleted |
+| `INCR key` | Atomic increment (WAL-logged) | `:n` new value |
+| `EXPIRE key seconds` | Set TTL (WAL-logged) | `:1` if set, `:0` if key absent |
+| `TTL key` | Seconds to live | `:n`, `-1` no TTL, `-2` absent |
+| `TYPE key` | Value type | `+string` / `+counter` / `+none` |
+| `KEYS pattern` | Glob match (`*`, `?`), max 1000 | array of bulk strings |
+| `INFO` / `STATS` | Server stats | bulk text |
+| `SNAPSHOT` | Force a snapshot + covered-segment deletion | `+OK` |
+| `FLUSHALL` | Delete every key (WAL-logged, replay-safe) | `+OK` |
+| `COMMAND` | List commands | array |
 
-## Run the frontend alone
+RESP-lite framing with pipelining, plus inline commands so
+`nc localhost 6380` works for manual testing. Gateway:
+`GET /health`, `GET /metrics`, WebSocket state push (dashboard uses
+`/metrics`); the client may send `{"type":"snapshot"}` to force a snapshot.
+
+## `> quick_start`
+
+Prerequisites: **JDK 21** (Maven not needed — wrapper included) and
+**Node.js 20+** for the dashboard.
 
 ```bash
-cd dashboard
-npm install
-npm run dev        # http://localhost:3000, simulated demo data
+# server — TCP :6380, gateway :8080, data in ./data
+cd server && sh ./mvnw -B package -DskipTests
+java -jar target/minikv-server.jar
+nc localhost 6380                 # SET user:1 alice / GET user:1
+curl localhost:8080/health
+
+# or the whole stack — server + dashboard with live data
+docker compose up --build         # dashboard :3000
+
+# frontend alone — simulated demo data
+cd dashboard && npm install && npm run dev
 # live data instead:
 NEXT_PUBLIC_MINIKV_WS_URL=ws://localhost:8080/metrics npm run dev
+
+# tests — unit + real kill -9 subprocess recovery
+cd server && sh ./mvnw -B test
 ```
 
-The dashboard's kill / restart-and-replay buttons drive the simulated
-engine in demo mode. In live mode kill is disabled (a browser cannot
-SIGKILL the server — kill it on its host and watch replay on restart);
-the snapshot button sends a real snapshot request over the WebSocket.
-Key search supports prefixes (`user:*`).
+**Things to try**
 
-## Stack
+1. `SET user:1 alice`, then `kill -9` the server and restart it —
+   `GET user:1` still returns `"alice"`.
+2. `SET session:x token EX 5`, watch `TTL session:x` count down, then
+   restart mid-TTL — expiry survives because it is absolute in the WAL.
+3. On the [dashboard](https://minikv.vercel.app/dashboard): kill /
+   restart-and-replay, prefix search (`user:*`), snapshot button.
+   In live mode kill is disabled — a browser cannot SIGKILL the server;
+   kill it on its host and watch replay on restart.
 
-- **Server:** Java 21, virtual threads, plain TCP RESP-lite, WAL with
-  crc32 + fsync, snapshots/segments, TTL sweeper, hand-rolled
-  HTTP/WebSocket metrics gateway. No runtime dependencies.
-- **Dashboard:** Next.js, TypeScript, Tailwind CSS, WebSocket.
+Config is env/flags only: `MINIKV_PORT`, `MINIKV_WS_PORT` (or `$PORT`),
+`MINIKV_DATA_DIR`, `MINIKV_FSYNC=always|everysec|no`,
+`MINIKV_SNAPSHOT_OPS`, `MINIKV_SEGMENT_BYTES` — defaults documented in
+`server/src/main/resources/application.properties`.
 
-## License
+Benchmark (local sandbox, pipelined SET, single connection):
+~2,700 ops/sec with `fsync=always`, ~3,800 ops/sec with `fsync=no`
+(small values; fsync cost is disk-dependent).
 
-Not chosen yet.
+<details>
+<summary><b><code>> limits</code></b> — every cap explicit, enforced, honest</summary>
+
+<br/>
+
+| Limit | Default |
+|---|---|
+| Bulk string / key / args per command | ≤ 16 MiB / ≤ 4 KiB / ≤ 1024 |
+| `KEYS` result cap | 1000 |
+| Snapshot trigger | every 10,000 writes (`MINIKV_SNAPSHOT_OPS`, 0 = manual only) |
+| WAL segment size | 16 MiB (`MINIKV_SEGMENT_BYTES`) |
+| Fsync policy | `always` (durable ack) · `everysec` · `no` |
+| Metrics push | state every 500ms, first 200 keys in `/metrics` |
+| Connections | one virtual thread each, pipelining supported |
+
+**Known caveats, documented not hidden:** single node — no replication or
+failover; no AUTH/TLS yet, so do not expose `:6380` publicly; `KEYS` is a
+full scan (fine at this scale, capped); benchmark numbers are one
+connection on one disk, not a Redis shootout.
+
+</details>
+
+<details>
+<summary><b><code>> deploy</code></b> — frontend live on $0; gateway deploy is the next step</summary>
+
+<br/>
+
+**Deployment principle: check platform limits before deploying — no blind
+deploys.**
+
+| Piece | Host | Trade-off accepted |
+|---|---|---|
+| Frontend | Vercel Hobby — **live** | 100 GB transfer/mo, personal use |
+| Gateway | Render Free (`render.yaml` ready, not yet deployed) | Sleeps after idle (~1 min wake), **ephemeral disk** — WAL/snapshots do not survive redeploys, and only the HTTP/WebSocket port is public (`:6380` stays internal) |
+
+So the hosted dashboard runs simulated demo data (badged in the UI) until
+the gateway is deployed and `NEXT_PUBLIC_MINIKV_WS_URL` points at it.
+Even then, Render free is a **demo gateway, not durable storage** — real
+durability needs a persistent disk or your own host, where
+`docker compose up --build` runs the full stack with live data.
+Re-verify every free-tier number at deploy time — they change often.
+
+</details>
+
+## `> roadmap`
+
+```text
+[██████████████░░░░░░] ~70%
+```
+
+- **Phase 2** — deploy the gateway (Render free, limits checked) and point
+  the live dashboard at real data · AUTH + TLS · `SCAN` cursor instead of
+  `KEYS` · eviction policies (LRU/LFU) + max-memory cap
+- **Phase 3** — replication (leader → followers over the WAL) · pub/sub ·
+  hashes/lists/sets data types · AOF rewrite compaction tuning
+- **Phase 4** — clustering / hash-slot sharding · published benchmark
+  report vs Redis · client libraries (Java first)
+
+## `> layout`
+
+```text
+minikv/
+├── server/             Java 21 · Maven · zero runtime deps
+│   ├── src/main/java/dev/arif/minikv/
+│   │   ├── config/     env/flag config, documented defaults
+│   │   ├── net/        TCP server, virtual thread per connection
+│   │   ├── proto/      RESP-lite parser + replies
+│   │   ├── core/       store, command executor, write path
+│   │   ├── wal/        segments, manifest, crc32, fsync, recovery
+│   │   ├── snap/       snapshots + covered-segment deletion
+│   │   ├── ttl/        expiry sweeper
+│   │   ├── ws/         HTTP/WebSocket metrics gateway
+│   │   ├── client/     Java CLI client
+│   │   └── util/       shared helpers
+│   ├── src/main/resources/   documented config defaults
+│   ├── src/test/java/        tests mirror the main packages
+│   └── pom.xml · mvnw · Dockerfile
+├── dashboard/          Next.js + TypeScript + Tailwind
+│   └── src/
+│       ├── app/        / · /dashboard · /architecture
+│       ├── components/ landing log-journey + dashboard UI
+│       └── lib/        simulated demo + WebSocket live engine
+├── cli/minikv-cli      CLI launcher
+├── docs/               architecture.md · protocol.md
+├── .github/workflows/  CI: server tests + dashboard build
+├── docker-compose.yml  server + dashboard, live data
+└── render.yaml         Render Blueprint (free tier: ephemeral disk)
+```
+
+<div align="center">
+
+▰
+
+**Built by [Mohd Arif](https://github.com/Arifcodes11)** — Java Backend Engineer
+
+`> a_key_value_store_that_remembers: true`
+
+</div>
