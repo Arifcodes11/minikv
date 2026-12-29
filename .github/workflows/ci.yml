@@ -37,4 +37,4 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: ./mvnw -B test
+      - run: sh ./mvnw -B test
