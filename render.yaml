@@ -1,0 +1,21 @@
+# Render free web service for the MiniKV server (Docker).
+# Honest limits of the free tier: the service sleeps after idle (~1 min
+# cold start), the filesystem is EPHEMERAL (WAL/snapshots do not survive
+# redeploys or restarts — durability demo needs a persistent disk, which
+# is a paid add-on), and only the HTTP/WebSocket gateway port ($PORT) is
+# public. The RESP TCP port 6380 is internal-only on Render, so redis-cli
+# from outside cannot reach it; the dashboard uses the gateway WebSocket.
+services:
+  - type: web
+    name: minikv-server
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MINIKV_DATA_DIR
+        value: /data
+      - key: MINIKV_FSYNC
+        value: always
+      # PORT is injected by Render; the gateway binds it automatically.

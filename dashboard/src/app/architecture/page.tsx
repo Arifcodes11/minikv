@@ -387,8 +387,8 @@ export default function ArchitecturePage() {
             See it recover, live.
           </h2>
           <p className="mt-3 max-w-md text-muted">
-            The dashboard runs the kill-and-replay cycle on simulated demo data until the Java
-            server lands.
+            The Java server is built — run it locally and point the dashboard at its
+            metrics gateway for live data, or explore the simulated demo here.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link

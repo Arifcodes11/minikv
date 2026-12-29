@@ -1,11 +1,9 @@
 /**
  * Shared types for the MiniKV dashboard data layer.
  *
- * The dashboard talks to a `MiniKVEngine`. Today the only implementation is
- * the simulated demo engine (see simulated-engine.ts). When the Java 21
- * server lands, a WebSocket implementation of this same interface will
- * connect to the metrics gateway (NEXT_PUBLIC_MINIKV_WS_URL) and the UI
- * will not need to change.
+ * The dashboard talks to a `MiniKVEngine`: the simulated demo engine
+ * (simulated-engine.ts) by default, or the real Java metrics gateway over
+ * WebSocket (ws-engine.ts) when NEXT_PUBLIC_MINIKV_WS_URL is set.
  */
 
 export type ServerStatus = "online" | "killed" | "replaying";

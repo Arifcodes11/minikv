@@ -1,3 +1,4 @@
+import { WebSocketEngine } from "./ws-engine";
 import type {
   EngineSnapshot,
   KeyEntry,
@@ -10,14 +11,13 @@ import type {
 /**
  * Simulated MiniKV engine — DEMO DATA ONLY.
  *
- * There is no Java server behind this yet. This class fabricates a
+ * Used when no gateway URL is configured. This class fabricates a
  * believable live server (ticking stats, TTL countdowns, a growing WAL
  * tail, and a kill -9 / restart-and-replay cycle) so the dashboard can be
  * designed and demoed before the backend exists.
  *
- * To go live later: implement `MiniKVEngine` over the metrics gateway
- * WebSocket (NEXT_PUBLIC_MINIKV_WS_URL, see .env.example) and swap it in
- * `createEngine()` below. The UI only depends on the interface.
+ * To go live: set NEXT_PUBLIC_MINIKV_WS_URL (see .env.example) and
+ * `createEngine()` below returns the WebSocket engine instead.
  */
 
 const INITIAL_KEYS: KeyEntry[] = [
@@ -274,19 +274,11 @@ export class SimulatedEngine implements MiniKVEngine {
 }
 
 /**
- * Pick the data source. Simulated demo data until the Java server exists;
- * set NEXT_PUBLIC_MINIKV_WS_URL to wire the real metrics gateway later.
+ * Pick the data source: real Java metrics gateway when
+ * NEXT_PUBLIC_MINIKV_WS_URL is set, simulated demo data otherwise.
  */
 export function createEngine(): MiniKVEngine {
   const wsUrl = process.env.NEXT_PUBLIC_MINIKV_WS_URL;
-  if (wsUrl) {
-    // TODO(backend): return new WebSocketEngine(wsUrl) once the Java 21
-    // metrics gateway exists. Until then, fall through to the simulation
-    // rather than pretending a real backend is connected.
-    console.info(
-      `[minikv] NEXT_PUBLIC_MINIKV_WS_URL is set (${wsUrl}) but the WebSocket ` +
-        "engine is not implemented yet — using simulated demo data.",
-    );
-  }
+  if (wsUrl) return new WebSocketEngine(wsUrl);
   return new SimulatedEngine();
 }

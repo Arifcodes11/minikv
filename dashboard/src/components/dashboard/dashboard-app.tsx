@@ -23,7 +23,9 @@ export function DashboardApp() {
   const { status, stats } = snapshot;
 
   const statusLabel =
-    status === "online" ? "online" : status === "killed" ? "killed (SIGKILL)" : "replaying…";
+    status === "online" ? "online"
+    : status === "killed" ? (engine.isDemo ? "killed (SIGKILL)" : "disconnected")
+    : engine.isDemo ? "replaying…" : "connecting…";
 
   function onTabKeyDown(event: React.KeyboardEvent, index: number) {
     let next: number | null = null;
@@ -62,12 +64,17 @@ export function DashboardApp() {
             <span className="border border-dashed border-amber/40 px-3 py-1.5 font-mono text-[11px] text-faint">
               demo data — backend not connected
             </span>
-          ) : null}
+          ) : (
+            <span className="border border-amber/50 px-3 py-1.5 font-mono text-[11px] text-amber">
+              live backend — metrics gateway
+            </span>
+          )}
           <div className="ml-auto flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => engine.kill()}
-              disabled={status !== "online"}
+              disabled={!engine.isDemo || status !== "online"}
+              title={engine.isDemo ? undefined : "Real server: kill it from its host (kill -9), then watch it replay on restart"}
               className="border border-dashed border-danger/60 px-5 py-2.5 text-sm font-medium text-danger transition-colors hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-30"
             >
               Kill server (SIGKILL)
@@ -78,7 +85,9 @@ export function DashboardApp() {
               disabled={status === "replaying"}
               className="bg-amber px-5 py-2.5 text-sm font-semibold text-bg shadow-[0_0_20px_rgba(255,178,36,0.35)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {status === "replaying" ? "Replaying…" : "Restart and replay"}
+              {engine.isDemo
+                ? status === "replaying" ? "Replaying…" : "Restart and replay"
+                : "Reconnect"}
             </button>
           </div>
         </div>

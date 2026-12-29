@@ -2,24 +2,23 @@
 node_modules/
 .next/
 out/
-build/
 *.tsbuildinfo
 next-env.d.ts
 
-# Env
+# Env (never commit real env files)
 .env
 .env.local
 .env.*.local
 
-# Java / Gradle (server, planned)
-.gradle/
-server/build/
+# Java / Maven
+target/
 *.class
 
-# MiniKV runtime data
+# MiniKV runtime data (WAL segments, snapshots, manifest)
 data/
-*.log
+server/data/
 *.snap
+manifest.json
 
 # OS / editor
 .DS_Store

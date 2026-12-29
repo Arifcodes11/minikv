@@ -1,0 +1,4 @@
+#!/bin/sh
+# minikv-cli launcher: expects minikv-server.jar next to this script or $MINIKV_JAR
+JAR="${MINIKV_JAR:-$(dirname "$0")/minikv-server.jar}"
+exec java -cp "$JAR" dev.arif.minikv.client.MinikvCli "$@"

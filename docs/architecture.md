@@ -4,8 +4,9 @@ Design notes from the MiniKV design set (01 system architecture,
 02 write path and recovery, 05 project plan). The visual version of this
 document is the frontend's `/architecture` route.
 
-> Status: design + frontend. The Java 21 server described here is planned,
-> not built yet. The dashboard runs on simulated demo data.
+> Status: **implemented**. The Java 21 server in `server/` implements this
+> design; the dashboard runs on simulated demo data by default and on the
+> real metrics gateway when `NEXT_PUBLIC_MINIKV_WS_URL` is set.
 
 ## Principle
 
@@ -124,23 +125,56 @@ Four phases, roughly two weeks:
 
 The frontend (landing, dashboard, architecture pages) was built first,
 ahead of this plan, against a simulated data layer with the same shape
-the metrics gateway will expose.
+the metrics gateway exposes. The backend then landed in one pass:
+phases 1–3 (TCP protocol, WAL + recovery, snapshots/segments/TTL) plus
+the metrics gateway, with JUnit tests including a real `kill -9`
+subprocess recovery test. Remaining from phase 4: demo video.
 
-## Planned repo layout
+## Repo layout
+
+Standard Maven layout for the server, package-per-layer, tests mirroring
+packages. Nothing stray in the repo root.
 
 ```
 minikv/
-  server/               (Java 21, Gradle) — planned
-    net/TcpServer.java
-    proto/Parser.java
-    core/CommandExecutor.java
-    core/Store.java
-    wal/WalWriter.java · WalReader.java
-    snap/Snapshotter.java
-    ttl/ExpirySweeper.java
-    ws/MetricsGateway.java
-  dashboard/            (Next.js, Tailwind) — built, simulated data
-  cli/                  (minikv-cli) — planned
-  docs/                 (diagrams, protocol spec)
-  docker-compose.yml
+  server/                          Java 21, Maven, zero runtime deps
+    pom.xml  mvnw  Dockerfile
+    src/main/java/dev/arif/minikv/
+      Main.java  MiniKvServer.java   entry point + orchestration/recovery
+      config/Config.java             env/args, fsync policy
+      net/TcpServer.java             :6380, virtual thread per connection
+      proto/Parser.java  Resp.java   RESP-lite framing + replies
+      core/Store.java                ConcurrentHashMap + TTL index
+      core/CommandExecutor.java      serialized write path, commands
+      core/Stats.java                ops/fsync/connection counters
+      wal/WalRecord.java             record format + crc32
+      wal/WalWriter.java             append, fsync, segment rotation
+      wal/WalReader.java             replay, torn-tail truncation
+      wal/Manifest.java              manifest.json
+      snap/Snapshotter.java          atomic snapshots + crc footer
+      ttl/ExpirySweeper.java         100ms TTL scan
+      ws/MetricsGateway.java         HTTP /health /metrics + WebSocket push
+      client/MinikvCli.java          minikv-cli
+      util/Log.java  Json.java
+    src/main/resources/application.properties   documented defaults
+    src/test/java/dev/arif/minikv/   tests mirror the packages above
+  dashboard/                       Next.js + TypeScript + Tailwind
+    src/app/  src/components/  src/lib/   (simulated + WebSocket engines)
+    Dockerfile
+  cli/minikv-cli                   launcher script for the Java CLI
+  docs/architecture.md  protocol.md
+  docker-compose.yml  render.yaml
+  .github/workflows/ci.yml         dashboard build + server tests
 ```
+
+Design decisions worth knowing:
+
+- **Serialized write path.** One lock orders WAL append → apply → ack, so
+  LSN order is replay order and `INCR` is atomic. Reads stay lock-free.
+  This trades write parallelism for exact recovery; fsync dominates anyway.
+- **Zero runtime dependencies.** RESP, WAL, JSON and the WebSocket
+  gateway (RFC 6455 subset) are hand-rolled on the JDK. JUnit 5 is the
+  only (test-scope) dependency.
+- **Snapshot under the write lock.** State copy + LSN are consistent by
+  construction; the pause is bounded by state size. Covered WAL segments
+  are deleted only after the manifest points at the new snapshot.

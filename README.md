@@ -22,27 +22,47 @@ $ minikv-cli GET user:1
 
 ## Status
 
-**Frontend first — live at [minikv.vercel.app](https://minikv.vercel.app)**
+**Backend + frontend built.** The Java 21 server in `server/` implements
+the full design: RESP-lite TCP on `:6380` (virtual thread per connection),
+WAL-first writes with crc32 + fsync, segment rotation, snapshots, TTL
+sweeper, crash recovery with torn-tail truncation, and an HTTP/WebSocket
+metrics gateway on `:8080` (`/health`, `/metrics`). Zero runtime
+dependencies; JUnit tests include a real `kill -9` subprocess recovery
+test. Frontend live at [minikv.vercel.app](https://minikv.vercel.app)
 (landing · [/dashboard](https://minikv.vercel.app/dashboard) ·
-[/architecture](https://minikv.vercel.app/architecture)). This repository currently contains the complete
-Next.js frontend — landing page, live dashboard, and architecture pages —
-running on a **simulated demo data layer**. There is no Java server behind
-it yet, and the dashboard says so in the UI ("demo data — backend not
-connected"). The simulation is isolated behind a typed interface
-(`dashboard/src/lib/types.ts` → `MiniKVEngine`), so wiring the real
-metrics-gateway WebSocket later is a swap, not a rewrite.
+[/architecture](https://minikv.vercel.app/architecture)) — the hosted
+dashboard runs simulated demo data (badged in the UI) until pointed at a
+running server via `NEXT_PUBLIC_MINIKV_WS_URL`.
 
-Planned next, in order:
+## Run it
 
-1. **Java 21 server** — virtual-thread TCP listener on `:6380`, RESP-lite
-   parser, `SET` / `GET` / `DEL` / `INCR` / `EXPIRE` over a
-   `ConcurrentHashMap` + TTL index.
-2. **Write-ahead log + crash recovery** — append, crc32, fsync before
-   `+OK`; replay on boot, torn-tail truncation.
-3. **Snapshots, segments, TTL** — dump every 10k ops, rotate and delete
-   covered WAL segments, expiry sweeper every 100ms.
-4. **Live dashboard** — WebSocket metrics gateway on `:8080` feeding this
-   frontend; kill-and-replay demo against the real server.
+```bash
+# Server (Java 21)
+cd server && ./mvnw -B package -DskipTests
+java -jar target/minikv-server.jar            # TCP :6380, gateway :8080, ./data
+nc localhost 6380                             # SET user:1 alice / GET user:1
+curl localhost:8080/health
+
+# Or the whole stack (server + dashboard with live data)
+docker compose up --build                     # dashboard :3000
+
+# Tests + benchmark smoke
+cd server && ./mvnw -B test
+```
+
+Config is env/flags only: `MINIKV_PORT`, `MINIKV_WS_PORT` (or `$PORT`),
+`MINIKV_DATA_DIR`, `MINIKV_FSYNC=always|everysec|no`,
+`MINIKV_SNAPSHOT_OPS`, `MINIKV_SEGMENT_BYTES` — see
+`server/src/main/resources/application.properties`.
+
+Benchmark (this sandbox, pipelined SET, single connection):
+~2,700 ops/sec with `fsync=always`, ~3,800 ops/sec with `fsync=no` (single connection, small values; fsync cost is disk-dependent).
+
+Durability, honestly: with `fsync=always` every acknowledged write is on
+disk before `+OK`, so `kill -9` loses nothing acknowledged (tested).
+`everysec`/`no` trade that guarantee for speed, like Redis. On Render's
+free tier the disk is ephemeral and the service sleeps — fine for a demo
+gateway, not for durable data; see `render.yaml`.
 
 ## Design
 
@@ -75,51 +95,51 @@ amber-on-ink system (amber = the crash-safe point).
   thousands of clients without a thread pool to tune.
 
 Full design notes: [docs/architecture.md](docs/architecture.md) ·
-protocol draft: [docs/protocol.md](docs/protocol.md) · visual version on
+protocol spec: [docs/protocol.md](docs/protocol.md) · visual version on
 the frontend's `/architecture` route.
 
 ## Repository layout
 
 ```
 minikv/
-  dashboard/          Next.js + TypeScript + Tailwind frontend (this is what exists today)
-    src/app/          routes: / (landing) · /dashboard · /architecture
-    src/components/   UI components (landing, dashboard panels)
-    src/lib/          data layer: MiniKVEngine interface + simulated demo engine
-  docs/               architecture notes + protocol spec draft
-  docker-compose.yml  stub for the future server + dashboard stack (not runnable yet)
-  server/             (planned) Java 21, Gradle — net/ proto/ core/ wal/ snap/ ttl/ ws/
-  cli/                (planned) minikv-cli
+  server/            Java 21, Maven, zero runtime deps (see docs/architecture.md)
+    src/main/java/dev/arif/minikv/
+      config/ net/ proto/ core/ wal/ snap/ ttl/ ws/ client/ util/
+    src/main/resources/    documented config defaults
+    src/test/java/         tests mirror the main packages
+    pom.xml  mvnw  Dockerfile
+  dashboard/         Next.js + TypeScript + Tailwind
+    src/app/           routes: / · /dashboard · /architecture
+    src/components/    landing + dashboard UI
+    src/lib/           MiniKVEngine: simulated demo + WebSocket live engine
+    Dockerfile
+  cli/minikv-cli     CLI launcher (Java client in server/.../client)
+  docs/              architecture.md · protocol.md
+  docker-compose.yml render.yaml
+  .github/workflows/ci.yml   dashboard build + server tests
 ```
 
-## Run the frontend
+## Run the frontend alone
 
 ```bash
 cd dashboard
 npm install
-npm run dev        # http://localhost:3000
-```
-
-Production build:
-
-```bash
-npm run build
-npm run start
+npm run dev        # http://localhost:3000, simulated demo data
+# live data instead:
+NEXT_PUBLIC_MINIKV_WS_URL=ws://localhost:8080/metrics npm run dev
 ```
 
 The dashboard's kill / restart-and-replay buttons drive the simulated
-engine: kill freezes the stats and marks keys unavailable; restart
-animates snapshot load → WAL replay → open for traffic, and the keys come
-back. Key search supports prefixes (`user:*`).
-
-When the Java server exists, set `NEXT_PUBLIC_MINIKV_WS_URL` (see
-`dashboard/.env.example`) to the metrics gateway, e.g.
-`ws://localhost:8080/metrics`.
+engine in demo mode. In live mode kill is disabled (a browser cannot
+SIGKILL the server — kill it on its host and watch replay on restart);
+the snapshot button sends a real snapshot request over the WebSocket.
+Key search supports prefixes (`user:*`).
 
 ## Stack
 
-- **Server (planned):** Java 21, virtual threads, plain TCP, WAL with
-  crc32 + fsync, snapshots/segments, TTL sweeper.
+- **Server:** Java 21, virtual threads, plain TCP RESP-lite, WAL with
+  crc32 + fsync, snapshots/segments, TTL sweeper, hand-rolled
+  HTTP/WebSocket metrics gateway. No runtime dependencies.
 - **Dashboard:** Next.js, TypeScript, Tailwind CSS, WebSocket.
 
 ## License
