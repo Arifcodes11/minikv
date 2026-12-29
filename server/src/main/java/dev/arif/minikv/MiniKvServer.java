@@ -50,11 +50,22 @@ public final class MiniKvServer implements AutoCloseable{
     gateway.setRecovery(new MetricsGateway.RecoveryState("online",result.replayed(),result.replayed(),100));
     Log.info("recovery","replayed "+result.replayed()+" records, "+store.size()+" keys restored in "+ms+"ms"
       +(result.tornBytes()>0?" (torn tail truncated: "+result.tornBytes()+" bytes)":""));
+    seedDemoIfRequested();
     sweeper=new ExpirySweeper(store);
     tcp=new TcpServer(config.port(),executor,stats);tcp.start();
     Log.info("minikv","ready: tcp :"+tcp.port()+" gateway :"+gateway.port()+" data="+config.dataDir()
       +" fsync="+config.fsync().name().toLowerCase());
     return recovery;}
+  /** Optional demo seed (MINIKV_SEED_DEMO=true): writes sample keys through
+   *  the normal WAL path, only when the store recovered empty. Off by default. */
+  private void seedDemoIfRequested(){
+    if(!"true".equalsIgnoreCase(System.getenv("MINIKV_SEED_DEMO"))||store.size()>0)return;
+    String[][] seed={{"SET","user:1","alice"},{"SET","user:2","bob"},
+      {"SET","session:9f2","active","EX","3600"},{"SET","cart:204","3 items"},
+      {"SET","rate:ip:10.0.0.4","42"},{"SET","lock:job:77","worker-3","EX","300"},
+      {"SET","feature:dark","on"}};
+    for(String[] c:seed)executor.execute(java.util.List.of(c));
+    Log.info("minikv","seeded "+seed.length+" demo keys (MINIKV_SEED_DEMO=true)");}
   private void applyReplay(WalRecord r){
     // Same semantics as CommandExecutor.applyReplay; kept here so recovery can
     // run before the WAL writer exists. Executor method is used in tests.

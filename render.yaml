@@ -18,4 +18,6 @@ services:
         value: /data
       - key: MINIKV_FSYNC
         value: always
+      - key: MINIKV_SEED_DEMO
+        value: "true"
       # PORT is injected by Render; the gateway binds it automatically.
