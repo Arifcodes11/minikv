@@ -142,9 +142,11 @@ export function KeysPanel({ snapshot }: { snapshot: EngineSnapshot }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
         <StatCard label="OPS / SEC" value={formatNumber(stats.opsPerSec)} dimmed={unavailable} />
         <StatCard label="KEYS" value={formatNumber(stats.keyCount)} dimmed={unavailable} />
+        <StatCard label="ROLE" value={stats.role} dimmed={unavailable} />
+        <StatCard label="EVICTIONS" value={formatNumber(stats.evictions)} dimmed={unavailable} />
         <StatCard
           label="WAL SIZE"
           value={`${Math.round(stats.walSizeMb)} MB`}
@@ -213,7 +215,11 @@ export function KeysPanel({ snapshot }: { snapshot: EngineSnapshot }) {
                       </span>
                     )}
                   </td>
-                  <td className="px-5 py-3.5 text-muted sm:px-6">{entry.type}</td>
+                  <td className="px-5 py-3.5 sm:px-6">
+                    <span className="border border-amber/40 px-2 py-0.5 text-[11px] tracking-wider text-amber">
+                      {entry.type}
+                    </span>
+                  </td>
                 </tr>
               ))}
               {visibleKeys.length === 0 ? (
@@ -381,11 +387,13 @@ export function StatsPanel({ snapshot }: { snapshot: EngineSnapshot }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
         <StatCard label="OPS / SEC" value={formatNumber(stats.opsPerSec)} dimmed={dimmed} />
         <StatCard label="CONNECTIONS" value={formatNumber(stats.connections)} dimmed={dimmed} />
         <StatCard label="MEMORY" value={`${stats.memoryMb} MB`} dimmed={dimmed} />
         <StatCard label="FSYNC P50" value={`${stats.fsyncP50Ms.toFixed(1)}ms`} dimmed={dimmed} />
+        <StatCard label="EVICTIONS" value={formatNumber(stats.evictions)} dimmed={dimmed} />
+        <StatCard label="ROLE" value={stats.role} dimmed={dimmed} />
       </div>
 
       <section

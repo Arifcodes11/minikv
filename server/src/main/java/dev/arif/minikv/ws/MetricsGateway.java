@@ -25,7 +25,8 @@ public final class MetricsGateway implements AutoCloseable{
   private final Set<WsClient> clients=ConcurrentHashMap.newKeySet();
   private final ArrayDeque<String> walTail=new ArrayDeque<>();
   private volatile RecoveryState recovery=new RecoveryState("starting",0,0,0);
-  private volatile boolean running;
+  private volatile boolean running;private volatile String password;
+  public void setPassword(String p){password=(p==null||p.isEmpty())?null:p;}
   public MetricsGateway(int port,Store store,CommandExecutor executor,Stats stats,Path dataDir){
     requestedPort=port;this.store=store;this.executor=executor;this.stats=stats;this.dataDir=dataDir;
     executor.onWalEvent(e->{String json="{\"type\":\"wal\",\"lsn\":"+e.lsn()+",\"op\":"+Json.str(e.op())
@@ -54,7 +55,7 @@ public final class MetricsGateway implements AutoCloseable{
       for(int i=1;i<lines.length;i++){int c=lines[i].indexOf(':');
         if(c>0)h.put(lines[i].substring(0,c).trim().toLowerCase(Locale.ROOT),lines[i].substring(c+1).trim());}
       String path=req.length>1?req[1]:"/";
-      if("websocket".equalsIgnoreCase(h.getOrDefault("upgrade","")))wsSession(s,in,h);
+      if("websocket".equalsIgnoreCase(h.getOrDefault("upgrade","")))wsSession(s,in,h,path);
       else http(s,path);
     }catch(Exception e){try{s.close();}catch(IOException ignored){}}}
   private String readHead(InputStream in)throws IOException{
@@ -76,7 +77,7 @@ public final class MetricsGateway implements AutoCloseable{
       +"\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
     out.write(payload);out.flush();s.close();}
   // ---- WebSocket (RFC 6455 subset: text, ping/pong, close) ----
-  private void wsSession(Socket s,InputStream in,Map<String,String> h)throws Exception{
+  private void wsSession(Socket s,InputStream in,Map<String,String> h,String path)throws Exception{
     String key=h.get("sec-websocket-key");
     if(key==null){s.close();return;}
     String accept=Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1")
@@ -89,9 +90,17 @@ public final class MetricsGateway implements AutoCloseable{
     try{while(running){Frame f=readFrame(in);if(f==null)break;
         switch(f.opcode){case 8->{return;}case 9->client.sendFrame(10,f.payload);
           case 1->{String msg=new String(f.payload,StandardCharsets.UTF_8);
-            if(msg.contains("\"snapshot\"")){try{executor.execute(List.of("SNAPSHOT"));}catch(Exception ignored){}}}
+            if(msg.contains("\"snapshot\"")&&snapshotAllowed(path,h,msg)){
+              try{executor.execute(List.of("SNAPSHOT"));}catch(Exception ignored){}}}
           default->{}}}}
     finally{clients.remove(client);try{s.close();}catch(IOException ignored){}}}
+  /** Snapshot action is gated when MINIKV_PASSWORD is set: token via
+   *  ?token= query, x-minikv-token header, or {"token":"..."} in the message. */
+  private boolean snapshotAllowed(String path,Map<String,String> h,String msg){
+    if(password==null)return true;
+    if(path.contains("token="+password))return true;
+    if(password.equals(h.get("x-minikv-token")))return true;
+    return msg.contains("\"token\":\""+password+"\"");}
   private record Frame(int opcode,byte[] payload){}
   private Frame readFrame(InputStream in)throws IOException{
     int b0=in.read();if(b0==-1)return null;int b1=in.read();if(b1==-1)return null;
@@ -131,6 +140,8 @@ public final class MetricsGateway implements AutoCloseable{
      .append(",\"connections\":").append(stats.connections.get())
      .append(",\"memoryMb\":").append(stats.memoryMb())
      .append(",\"fsyncP50Ms\":").append(String.format(Locale.ROOT,"%.3f",stats.fsyncP50()))
+     .append(",\"evictions\":").append(stats.evictions.get())
+     .append(",\"role\":").append(Json.str(executor.isReplica()?"replica":"master"))
      .append(",\"opsHistory\":[");
     List<Long> hist=stats.opsHistory();
     for(int i=0;i<hist.size();i++){if(i>0)b.append(',');b.append(hist.get(i));}
@@ -141,7 +152,7 @@ public final class MetricsGateway implements AutoCloseable{
       b.append("{\"key\":").append(Json.str(e.getKey()))
        .append(",\"value\":").append(Json.str(truncate(e.getValue().value(),200)))
        .append(",\"ttlSeconds\":").append(ttl<0?"null":ttl)
-       .append(",\"type\":").append(Json.str(e.getValue().type()==Store.Type.COUNTER?"counter":"string")).append('}');}
+       .append(",\"type\":").append(Json.str(e.getValue().type().wire())).append('}');}
     b.append("],\"walTail\":[");
     synchronized(walTail){b.append(String.join(",",walTail));}
     b.append("],\"snapshots\":[");

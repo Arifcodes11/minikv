@@ -58,7 +58,7 @@ export function DashboardApp() {
                 status === "online" ? "bg-amber shadow-[0_0_10px_rgba(255,178,36,0.9)]" : status === "replaying" ? "bg-cyan" : "bg-danger"
               }`}
             />
-            {statusLabel} · localhost:6380 · uptime {formatUptime(stats.uptimeSeconds)}
+            {statusLabel} · localhost:6380 · {stats.role} · uptime {formatUptime(stats.uptimeSeconds)}
           </p>
           {engine.isDemo ? (
             <span className="border border-dashed border-amber/40 px-3 py-1.5 font-mono text-[11px] text-faint">

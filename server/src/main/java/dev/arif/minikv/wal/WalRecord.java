@@ -8,12 +8,13 @@ import java.util.zip.CRC32;
  * length = bytes after the length field up to and including crc32.
  * crc32 covers everything before it. Payload conventions per op are in
  * docs/protocol.md (SET: 8B expireAt + value; EXPIRE: 8B expireAt;
- * INCR: 8B delta; DEL/FLUSHALL: empty).
+ * INCR: 8B delta; DEL/FLUSHALL: empty; collection ops: length-prefixed
+ * strings, see wal/Payloads).
  */
 public record WalRecord(long lsn,Op op,String key,byte[] payload){
   public static final byte MAGIC=0x4B; // 'K'
   public static final int HEADER=1+8+4, MAX_RECORD=64*1024*1024;
-  public enum Op{SET(1),DEL(2),INCR(3),EXPIRE(4),FLUSHALL(5);
+  public enum Op{SET(1),DEL(2),INCR(3),EXPIRE(4),FLUSHALL(5),HSET(6),HDEL(7),LPUSH(8),RPUSH(9),LPOP(10),RPOP(11),SADD(12),SREM(13);
     public final byte code;Op(int c){code=(byte)c;}
     public static Op from(byte c){for(Op o:values())if(o.code==c)return o;return null;}}
   public byte[] encode(){

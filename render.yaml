@@ -21,3 +21,22 @@ services:
       - key: MINIKV_SEED_DEMO
         value: "true"
       # PORT is injected by Render; the gateway binds it automatically.
+      # Optional server knobs (commented out = defaults; the public demo
+      # intentionally runs without a password — do not add real secret
+      # values to this file, set them in the Render dashboard instead):
+      # - key: MINIKV_PASSWORD        # AUTH password + gateway snapshot token
+      #   sync: false
+      # - key: MINIKV_MAXMEMORY       # e.g. 256mb (unset = unlimited)
+      #   value: 256mb
+      # - key: MINIKV_EVICTION        # noeviction|allkeys-lru|allkeys-lfu|volatile-ttl
+      #   value: allkeys-lru
+      # - key: MINIKV_TLS_KEYSTORE    # keystore path; TLS on :6380 (internal-only here)
+      #   sync: false
+      # - key: MINIKV_TLS_PASSWORD    # required with MINIKV_TLS_KEYSTORE
+      #   sync: false
+      # - key: MINIKV_CLUSTER_NODES   # id@host:port:start-end,... static slot map
+      #   sync: false
+      # - key: MINIKV_CLUSTER_SELF    # this node's id in the cluster map
+      #   sync: false
+      # - key: MINIKV_REPLICAOF       # host:port of a leader to follow
+      #   sync: false

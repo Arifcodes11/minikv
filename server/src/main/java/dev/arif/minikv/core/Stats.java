@@ -4,7 +4,7 @@ import java.util.concurrent.atomic.*;
 /** Counters for INFO + the metrics gateway. */
 public final class Stats{
   public final long startedAt=System.currentTimeMillis();
-  public final AtomicLong ops=new AtomicLong(),writes=new AtomicLong(),connections=new AtomicLong();
+  public final AtomicLong ops=new AtomicLong(),writes=new AtomicLong(),connections=new AtomicLong(),evictions=new AtomicLong();
   private final long[] buckets=new long[60];private final long[] bucketSec=new long[60];
   private final ArrayDeque<Double> fsyncMs=new ArrayDeque<>();
   public void op(){ops.incrementAndGet();long s=System.currentTimeMillis()/1000;int i=(int)(s%60);

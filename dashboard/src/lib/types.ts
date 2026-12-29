@@ -8,17 +8,20 @@
 
 export type ServerStatus = "online" | "killed" | "replaying";
 
-export type KeyType = "string" | "counter";
+export type KeyType = "string" | "counter" | "hash" | "list" | "set";
 
 export interface KeyEntry {
   key: string;
+  /** The value, or a summary for collections ("3 fields" / "3 items"). */
   value: string;
   /** Seconds until expiry, or null for no TTL. */
   ttlSeconds: number | null;
   type: KeyType;
 }
 
-export type WalOp = "SET" | "DEL" | "INCR" | "EXPIRE";
+export type WalOp =
+  | "SET" | "DEL" | "INCR" | "EXPIRE" | "FLUSHALL"
+  | "HSET" | "HDEL" | "LPUSH" | "RPUSH" | "LPOP" | "RPOP" | "SADD" | "SREM";
 
 export interface WalEntry {
   lsn: number;
@@ -63,6 +66,10 @@ export interface EngineStats {
   connections: number;
   memoryMb: number;
   fsyncP50Ms: number;
+  /** Keys evicted by the maxmemory policy since boot. */
+  evictions: number;
+  /** Replication role reported by the gateway. */
+  role: "master" | "replica";
   /** Recent ops/sec samples, oldest first, for the stats chart. */
   opsHistory: number[];
 }

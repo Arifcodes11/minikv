@@ -13,7 +13,8 @@ import type { EngineSnapshot, MiniKVEngine, WalEntry, WalOp } from "./types";
 const EMPTY: EngineSnapshot = {
   status: "replaying",
   stats: { opsPerSec: 0, keyCount: 0, walSizeMb: 0, snapshotLsn: 0, currentLsn: 0,
-    uptimeSeconds: 0, connections: 0, memoryMb: 0, fsyncP50Ms: 0, opsHistory: [] },
+    uptimeSeconds: 0, connections: 0, memoryMb: 0, fsyncP50Ms: 0,
+    evictions: 0, role: "master", opsHistory: [] },
   keys: [], walTail: [], snapshots: [],
   replay: { progress: 0, recordsReplayed: 0, recordsTotal: 0, activeStep: 0 },
 };
@@ -38,7 +39,9 @@ export class WebSocketEngine implements MiniKVEngine {
       try {
         const msg = JSON.parse(String(ev.data));
         if (msg.type === "state") {
-          this.snapshot = { ...EMPTY, ...msg, walTail: msg.walTail ?? this.snapshot.walTail };
+          this.snapshot = { ...EMPTY, ...msg,
+            stats: { ...EMPTY.stats, ...msg.stats },
+            walTail: msg.walTail ?? this.snapshot.walTail };
           this.emit();
         } else if (msg.type === "wal") {
           const entry: WalEntry = { lsn: msg.lsn, op: msg.op as WalOp, key: msg.key,
