@@ -3,9 +3,9 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /build
 COPY pom.xml mvnw ./
 COPY .mvn .mvn
-RUN ./mvnw -B -q dependency:go-offline || true
+RUN sh ./mvnw -B -q dependency:go-offline || true
 COPY src src
-RUN ./mvnw -B -q package -DskipTests
+RUN sh ./mvnw -B -q package -DskipTests
 
 FROM eclipse-temurin:21-jre
 RUN useradd --system --home /app minikv && mkdir -p /data && chown minikv /data

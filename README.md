@@ -38,7 +38,7 @@ running server via `NEXT_PUBLIC_MINIKV_WS_URL`.
 
 ```bash
 # Server (Java 21)
-cd server && ./mvnw -B package -DskipTests
+cd server && sh ./mvnw -B package -DskipTests
 java -jar target/minikv-server.jar            # TCP :6380, gateway :8080, ./data
 nc localhost 6380                             # SET user:1 alice / GET user:1
 curl localhost:8080/health
@@ -47,7 +47,7 @@ curl localhost:8080/health
 docker compose up --build                     # dashboard :3000
 
 # Tests + benchmark smoke
-cd server && ./mvnw -B test
+cd server && sh ./mvnw -B test
 ```
 
 Config is env/flags only: `MINIKV_PORT`, `MINIKV_WS_PORT` (or `$PORT`),
