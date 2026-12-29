@@ -17,6 +17,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://minikv.vercel.app"),
   title: {
     default: "MiniKV — a key-value store that remembers",
     template: "%s · MiniKV",
@@ -30,9 +31,13 @@ export const metadata: Metadata = {
       "Kill the process mid-write. MiniKV restarts, replays its log and comes back with every key.",
     type: "website",
     siteName: "MiniKV",
+    url: "https://minikv.vercel.app",
+    locale: "en_US",
+    // Share image: app/opengraph-image.tsx (1200x630, amber-on-deep-ink),
+    // picked up automatically by Next.js file convention.
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "MiniKV — a key-value store that remembers",
     description:
       "Kill the process mid-write. MiniKV restarts, replays its log and comes back with every key.",
